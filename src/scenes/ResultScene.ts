@@ -3,6 +3,7 @@ import type { Scene, SceneManager } from './SceneManager'
 import type { GameStatus, PlayerIndex } from '../types'
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../constants'
 import type { NetworkManager } from '../net/NetworkManager'
+import { sound } from '../audio/SoundManager'
 
 interface ResultData {
   status: GameStatus
@@ -29,6 +30,7 @@ export class ResultScene implements Scene {
   enter(data: ResultData) {
     this.elapsed = 0
     this.fightData = data
+    sound.playMusic('gameover')
 
     // Background
     const bg = new Graphics()

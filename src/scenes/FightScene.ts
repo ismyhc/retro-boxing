@@ -14,6 +14,7 @@ import { FIXED_TIMESTEP } from '../constants'
 import { CPUBoxer } from '../ai/CPUBoxer'
 import { TouchControls } from '../render/TouchControls'
 import type { NetworkManager } from '../net/NetworkManager'
+import { sound } from '../audio/SoundManager'
 
 interface FightData {
   mode: 'cpu' | 'online'
@@ -80,6 +81,9 @@ export class FightScene implements Scene {
           this.state.boxers[1].score = event.scores[1]
           this.gameOverData = { status: event.status, winner: event.winner, scores: event.scores }
           this.gameOverMs = 0
+          sound.stopCrowd()
+          sound.stopMusic()
+          this.playEndGameSound(event.winner)
         }
       })
     }
@@ -148,6 +152,9 @@ export class FightScene implements Scene {
         scores: [this.state.boxers[0].score, this.state.boxers[1].score],
       }
       this.gameOverMs = 0
+      sound.stopCrowd()
+      sound.stopMusic()
+      this.playEndGameSound(this.state.winner)
     }
 
     this.render()
@@ -157,7 +164,19 @@ export class FightScene implements Scene {
     const state = this.state
 
     if (state.status === 'countdown') {
+      // Play beep on each second tick (60fps)
+      const prevSec = Math.ceil(state.countdownTimer / 60)
       state.countdownTimer--
+      const newSec = Math.ceil(state.countdownTimer / 60)
+      if (prevSec !== newSec && newSec >= 0) {
+        if (newSec === 0) {
+          sound.bellTriple() // ding-ding-ding!
+          sound.startCrowd()
+          sound.playMusic('match')
+        } else {
+          sound.countdownBeep(true)
+        }
+      }
       if (state.countdownTimer <= 0) {
         state.status = 'fighting'
       }
@@ -196,15 +215,44 @@ export class FightScene implements Scene {
     const event1 = updatePunch(state.boxers[0], p1Input, state.boxers[1], 0)
     const event2 = updatePunch(state.boxers[1], p2Input, state.boxers[0], 1)
 
-    if (event1 && event1.type !== 'whiff') {
-      this.effects.spawnHitEffect(state.boxers[1].x, state.boxers[1].y, event1)
+    if (event1) {
+      this.playPunchSound(event1.type)
+      if (event1.type !== 'whiff') {
+        this.effects.spawnHitEffect(state.boxers[1].x, state.boxers[1].y, event1)
+      }
     }
-    if (event2 && event2.type !== 'whiff') {
-      this.effects.spawnHitEffect(state.boxers[0].x, state.boxers[0].y, event2)
+    if (event2) {
+      this.playPunchSound(event2.type)
+      if (event2.type !== 'whiff') {
+        this.effects.spawnHitEffect(state.boxers[0].x, state.boxers[0].y, event2)
+      }
     }
 
     updateTimer(state)
     state.frame++
+  }
+
+  private playEndGameSound(winner: number | null) {
+    if (winner === null) {
+      sound.bell() // tie
+    } else if (winner === this.localPlayerIdx) {
+      sound.winFanfare()
+    } else {
+      sound.loseFanfare()
+    }
+  }
+
+  private playPunchSound(type: 'long' | 'power' | 'blocked' | 'whiff') {
+    if (type === 'power') {
+      sound.punchPower()
+      sound.crowdCheer()
+    } else if (type === 'long') {
+      sound.punchLong()
+    } else if (type === 'blocked') {
+      sound.punchBlock()
+    } else {
+      sound.punchWhiff()
+    }
   }
 
   private render() {
@@ -218,6 +266,7 @@ export class FightScene implements Scene {
   }
 
   exit() {
+    sound.stopCrowd()
     this.input.destroy()
     this.container.removeChildren()
   }

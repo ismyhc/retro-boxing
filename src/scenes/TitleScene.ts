@@ -3,12 +3,14 @@ import type { Scene, SceneManager } from './SceneManager'
 import { CANVAS_WIDTH, CANVAS_HEIGHT, PUNCH_TOTAL_FRAMES } from '../constants'
 import { BoxerRenderer } from '../render/BoxerRenderer'
 import { createBoxerState } from '../game/Boxer'
+import { sound } from '../audio/SoundManager'
 
 export class TitleScene implements Scene {
   container = new Container()
   private manager: SceneManager
   private onKeyDown: ((e: KeyboardEvent) => void) | null = null
   private onTap: ((e: TouchEvent) => void) | null = null
+  private onPointerDown: ((e: PointerEvent) => void) | null = null
   private elapsed = 0
   private promptText!: Text
   private selectedOption = 0 // 0 = VS CPU, 1 = FIND MATCH
@@ -182,21 +184,39 @@ export class TitleScene implements Scene {
     this.container.addChild(this.promptText)
 
     this.onKeyDown = (e: KeyboardEvent) => {
+      // Init audio on first user interaction
+      sound.init()
+      sound.resume()
+      sound.playMusic('title')
       if (e.key === ' ') {
+        sound.menuSelect()
         this.selectOption()
       } else if (e.key === 'ArrowUp') {
+        sound.menuNav()
         this.selectedOption = 0
         this.updateSelector()
       } else if (e.key === 'ArrowDown') {
+        sound.menuNav()
         this.selectedOption = 1
         this.updateSelector()
       }
     }
     window.addEventListener('keydown', this.onKeyDown)
 
+    // Start music on first interaction of any kind (mouse click, etc.)
+    this.onPointerDown = () => {
+      sound.init()
+      sound.resume()
+      sound.playMusic('title')
+    }
+    window.addEventListener('pointerdown', this.onPointerDown)
+
     // Touch: tap on options
     this.onTap = (e: TouchEvent) => {
       e.preventDefault()
+      sound.init()
+      sound.resume()
+      sound.playMusic('title')
       const canvas = document.querySelector('canvas')
       if (!canvas) return
       const rect = canvas.getBoundingClientRect()
@@ -206,10 +226,12 @@ export class TitleScene implements Scene {
       if (y >= menuY - 15 && y < menuY + 15) {
         this.selectedOption = 0
         this.updateSelector()
+        sound.menuSelect()
         this.selectOption()
       } else if (y >= menuY + menuGap - 15 && y < menuY + menuGap + 15) {
         this.selectedOption = 1
         this.updateSelector()
+        sound.menuSelect()
         this.selectOption()
       }
     }
@@ -279,6 +301,10 @@ export class TitleScene implements Scene {
     if (this.onTap) {
       window.removeEventListener('touchstart', this.onTap)
       this.onTap = null
+    }
+    if (this.onPointerDown) {
+      window.removeEventListener('pointerdown', this.onPointerDown)
+      this.onPointerDown = null
     }
     this.container.removeChildren()
   }
