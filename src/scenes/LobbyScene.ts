@@ -3,7 +3,7 @@ import type { Scene, SceneManager } from './SceneManager'
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../constants'
 import { NetworkManager } from '../net/NetworkManager'
 
-const MATCHMAKING_TIMEOUT = 15000
+const MATCHMAKING_TIMEOUT = 30000
 
 export class LobbyScene implements Scene {
   container = new Container()
@@ -52,7 +52,7 @@ export class LobbyScene implements Scene {
     this.container.addChild(spinnerBg)
 
     this.timerText = new Text({
-      text: '15',
+      text: '30',
       style: { fontFamily: 'monospace', fontSize: 36, fontWeight: 'bold', fill: 0xffffff },
     })
     this.timerText.anchor.set(0.5)
